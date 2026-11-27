@@ -1,0 +1,58 @@
+name: Publish Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository_url:
+        description: "PyPI / TestPyPI upload repository URL (leave default for PyPI)"
+        required: false
+        default: "https://upload.pypi.org/legacy/"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Verify tests and eval gate before build
+        run: |
+          uv sync --python 3.12 --extra dev
+          uv run pytest -q
+          uv run rag-eval gate
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish-pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/rag-eval-gate
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish via OIDC Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ github.event.inputs.repository_url }}

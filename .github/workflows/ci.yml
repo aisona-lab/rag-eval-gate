@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Sync environment
+        run: uv sync --python ${{ matrix.python-version }} --extra dev
+
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      - name: Type-check with mypy strict
+        run: uv run mypy src
+
+      - name: Run deterministic test suite
+        run: uv run pytest -q
+
+      - name: Run RAG evaluation regression gate
+        run: uv run rag-eval gate
+
+      - name: Build wheel and run isolated smoke test
+        if: matrix.python-version == '3.12'
+        run: |
+          uv build
+          tmpdir=$(mktemp -d)
+          uv venv "$tmpdir/.venv" --python 3.12
+          uv pip install --python "$tmpdir/.venv/bin/python" dist/*.whl
+          (cd "$tmpdir" && "$tmpdir/.venv/bin/rag-eval" gate)
+          (cd "$tmpdir" && "$tmpdir/.venv/bin/rag-eval" query "What block size does PagedAttention use?" --json)

@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rag-eval-gate"
+version = "0.1.0"
+description = "Deterministic Hybrid RAG retrieval (BM25 + Semantic Dense + RRF + Rerank), <15 ms confidence/cost router, grounded citations, FastAPI service, and CI regression eval gate."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [
+  { name = "aisona-lab", email = "contact.aisona@gmail.com" },
+]
+keywords = ["rag", "eval", "bm25", "rrf", "routing", "fastapi", "ci-gate"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+dependencies = [
+  "fastapi>=0.115.0",
+  "httpx>=0.28.0",
+  "pydantic>=2.10.0",
+  "uvicorn>=0.32.0",
+]
+
+[project.optional-dependencies]
+ml = [
+  "onnxruntime>=1.19.0",
+  "tokenizers>=0.20.0",
+]
+dev = [
+  "mypy>=1.13.0",
+  "pytest>=8.3.0",
+  "ruff>=0.8.0",
+]
+
+[project.scripts]
+rag-eval = "rag_eval_gate.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_eval_gate"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"evals" = "rag_eval_gate/evals_data"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_any_generics = true
+no_implicit_reexport = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*"]
+ignore_missing_imports = true
