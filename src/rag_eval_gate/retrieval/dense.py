@@ -146,9 +146,9 @@ class CachedSemanticEmbedder:
         residual_dim = self._dim - self._concept_dim
         if residual_dim > 0:
             hash_vec = self._fallback.embed(text)[:residual_dim]
-            # Keep semantic concept axes dominant when concepts match, hash handles OOV fallback.
-            residual_weight = 0.12 if matched_concepts > 0 else 1.0
-            full_vec = l2_normalize(concept_vec) + [residual_weight * x for x in hash_vec]
+            # Scale residual by sqrt(token_count) so 1 incidental word cannot hijack an OOV query.
+            residual_scale = 0.55 * math.sqrt(max(1, len(tokens)))
+            full_vec = concept_vec + [residual_scale * x for x in hash_vec]
         else:
             full_vec = concept_vec
 

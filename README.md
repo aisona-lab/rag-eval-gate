@@ -17,35 +17,35 @@ All numbers below were measured directly from `rag-eval eval --ablation`, `rag-e
 
 | Mode | Recall@1 | Recall@5 | MRR | Citation Faithfulness | Refusal Accuracy | Router Tier Acc | Sim $/1k | Savings vs Frontier | p50 (ms) | p95 (ms) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bm25` | 0.7083 | 0.7500 | 0.7292 | 0.7333 | 0.7333 | 0.7333 | $0.438 | 78.95% | 0.149 | 0.251 |
-| `dense` | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | $0.508 | 77.14% | 0.546 | 0.676 |
-| `hybrid` | 0.7500 | 0.9167 | 0.8264 | 0.9333 | 0.9333 | 0.9333 | $0.603 | 73.07% | 0.677 | 0.816 |
-| `hybrid_rerank` | **0.9583** | **1.0000** | **0.9792** | **1.0000** | **1.0000** | **0.9667** | **$0.699** | **69.54%** | **1.204** | **1.373** |
+| `bm25` | 0.6667 | 0.7917 | 0.7083 | 0.7333 | 0.7333 | 0.7333 | $0.419 | 79.76% | 0.136 | 0.221 |
+| `dense` | 0.8750 | 1.0000 | 0.9375 | 0.9979 | 1.0000 | 0.9667 | $0.702 | 69.53% | 0.585 | 0.677 |
+| `hybrid` | 0.6667 | 0.9167 | 0.7778 | 0.9000 | 0.9000 | 0.9000 | $0.597 | 73.06% | 0.693 | 0.804 |
+| `hybrid_rerank` | **0.9167** | **1.0000** | **0.9583** | **1.0000** | **1.0000** | **1.0000** | **$0.575** | **74.47%** | **1.219** | **1.439** |
 
-`hybrid_rerank` lifts Recall@1 by **+25.0 pp** (`0.7083 -> 0.9583`) and Recall@5 by **+25.0 pp** (`0.7500 -> 1.0000`) over BM25-only by resolving paraphrase/synonym queries while preserving exact lexical precision.
+`hybrid_rerank` outperforms both `bm25` (**+25.0 pp** Recall@1, **+20.83 pp** Recall@5, **+0.2500** MRR) and `dense` (**+4.17 pp** Recall@1, **+0.0208** MRR, **18.1% lower cost**) by pairing exact lexical precision on rare configuration identifiers with semantic recall on paraphrase queries.
 
 ### Regression Gate (`rag-eval gate`, `hybrid_rerank`, 30 cases)
 
 | Metric | Baseline | Current | Gate Bound | Status |
 |---|---:|---:|---:|---|
-| `recall_at_1` | 0.9583 | 0.9583 | `>= 0.9383` | PASS |
+| `recall_at_1` | 0.9167 | 0.9167 | `>= 0.8967` | PASS |
 | `recall_at_5` | 1.0000 | 1.0000 | `>= 0.9800` | PASS |
-| `mrr` | 0.9792 | 0.9792 | `>= 0.9592` | PASS |
+| `mrr` | 0.9583 | 0.9583 | `>= 0.9383` | PASS |
 | `citation_faithfulness` | 1.0000 | 1.0000 | `>= 0.9800` | PASS |
 | `refusal_accuracy` | 1.0000 | 1.0000 | `>= 0.9800` | PASS |
-| `router_tier_accuracy` | 0.9667 | 0.9667 | `>= 0.9367` | PASS |
-| `simulated_cost_per_1k_usd` | 0.6993 | 0.6993 | `<= 0.8542` | PASS |
+| `router_tier_accuracy` | 1.0000 | 1.0000 | `>= 0.9700` | PASS |
+| `simulated_cost_per_1k_usd` | 0.5753 | 0.5753 | `<= 0.7116` | PASS |
 
 ### Latency & Cost Benchmark (`rag-eval bench --iterations 300`)
 
 | Metric | Measured Value |
 |---|---:|
-| Throughput (`hybrid_rerank`) | `834.35 qps` |
-| End-to-End `p50` / `p95` | `1.1568 ms` / `1.3868 ms` |
-| Router `p50` / `p95` | `0.0536 ms` / `0.0636 ms` |
-| Simulated Cost / 1,000 Requests | `$0.6993` |
-| Always-Frontier Cost / 1,000 Requests | `$2.2955` |
-| Cost Savings | `69.54%` |
+| Throughput (`hybrid_rerank`) | `830.57 qps` |
+| End-to-End `p50` / `p95` | `1.1700 ms` / `1.3438 ms` |
+| Router `p50` / `p95` | `0.0553 ms` / `0.0690 ms` |
+| Simulated Cost / 1,000 Requests | `$0.5753` |
+| Always-Frontier Cost / 1,000 Requests | `$2.2537` |
+| Cost Savings | `74.47%` |
 
 ## Quickstart
 

@@ -17,7 +17,7 @@ FRONTIER_INPUT_USD_PER_1M = 5.00
 FRONTIER_OUTPUT_USD_PER_1M = 15.00
 
 _CLAUSE_MARKERS: frozenset[str] = frozenset(
-    {"and", "vs", "versus", "compare", "between", "whereas", "while", "plus"}
+    {"and", "vs", "versus", "compare", "between", "whereas", "plus"}
 )
 _ANALYTICAL_MARKERS: frozenset[str] = frozenset(
     {
@@ -38,7 +38,6 @@ _ANALYTICAL_MARKERS: frozenset[str] = frozenset(
         "interaction",
         "mitigate",
         "optimize",
-        "strategy",
         "tradeoff",
         "tradeoffs",
         "why",
@@ -220,10 +219,11 @@ class ConfidenceCostRouter:
         start_ns = time.perf_counter_ns()
         features = extract_router_features(query, chunks)
 
+        top1_dense = max(0.0, chunks[0].dense_score) if chunks else 0.0
         evidence_score = (
-            0.55 * features.max_dense_sim
+            0.50 * max(top1_dense, features.max_dense_sim * 0.5)
             + 0.30 * features.top1_score
-            + 0.15 * features.lexical_overlap_top1
+            + 0.20 * features.lexical_overlap_top1
         )
         complexity_prob, backend = self._complexity_probability(features)
 
@@ -242,9 +242,11 @@ class ConfidenceCostRouter:
             not chunks
             or evidence_score < self._abstain_evidence_threshold
             or (
-                features.max_dense_sim < self._min_dense_sim
+                top1_dense < self._min_dense_sim
+                and features.max_dense_sim < self._min_dense_sim
                 and features.lexical_overlap_top1 < 0.35
             )
+            or (top1_dense < 0.22 and features.lexical_overlap_top1 < 0.25)
         ):
             tier = RouteTier.ABSTAIN
             reason = "low_retrieval_confidence"

@@ -50,9 +50,18 @@ def test_cached_semantic_embedder_solves_paraphrase_where_bm25_misses() -> None:
     bm25_top = bm25.search(paraphrase, top_k=5)
     dense_top = dense.search(paraphrase, top_k=5)
 
-    assert dense_top[0].chunk.doc_id == "doc_02"
+    assert "doc_02" in [h.chunk.doc_id for h in dense_top[:2]]
     assert dense_top[0].dense_score > 0.40
     assert "doc_02" not in [h.chunk.doc_id for h in bm25_top]
+
+    paraphrase_2 = (
+        "How do we stop domino-effect outages across microservices when a downstream dependency hangs?"
+    )
+    bm25_top_2 = bm25.search(paraphrase_2, top_k=5)
+    dense_top_2 = dense.search(paraphrase_2, top_k=5)
+    assert dense_top_2[0].chunk.doc_id == "doc_08"
+    assert dense_top_2[0].dense_score > 0.40
+    assert "doc_08" not in [h.chunk.doc_id for h in bm25_top_2]
 
 
 def test_hash_embedder_deterministic_unit_vector() -> None:

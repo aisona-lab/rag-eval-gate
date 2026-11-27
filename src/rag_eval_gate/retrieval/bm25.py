@@ -7,7 +7,11 @@ from collections import Counter
 from collections.abc import Sequence
 
 from rag_eval_gate.models import Chunk, ScoredChunk
-from rag_eval_gate.retrieval.tokenize import tokenize
+from rag_eval_gate.retrieval.tokenize import STOPWORDS, tokenize
+
+
+def _bm25_tokens(text: str) -> list[str]:
+    return [tok for tok in tokenize(text) if tok not in STOPWORDS]
 
 
 class BM25Index:
@@ -24,7 +28,7 @@ class BM25Index:
 
         for chunk in self._chunks:
             full_text = f"{chunk.title} {chunk.text} {' '.join(chunk.tags)}"
-            tokens = tokenize(full_text)
+            tokens = _bm25_tokens(full_text)
             tf = Counter(tokens)
             self._doc_term_freqs.append(tf)
             self._doc_lengths.append(len(tokens))
@@ -48,7 +52,7 @@ class BM25Index:
 
     def score_all(self, query: str) -> list[tuple[float, Chunk]]:
         """Score every indexed chunk deterministically for the given query."""
-        q_tokens = tokenize(query)
+        q_tokens = _bm25_tokens(query)
         if not q_tokens or self._num_docs == 0:
             return [(0.0, chunk) for chunk in self._chunks]
 

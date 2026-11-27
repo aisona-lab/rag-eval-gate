@@ -11,20 +11,23 @@ from rag_eval_gate.models import Chunk, Citation, RetrievalMode, ScoredChunk
 from rag_eval_gate.pipeline import RAGPipeline
 
 
-def test_hybrid_rerank_beats_bm25_baseline() -> None:
+def test_hybrid_rerank_beats_bm25_and_dense_baselines() -> None:
     edir = resolve_evals_dir()
     pipeline = RAGPipeline.from_evals_dir(edir)
     cases = load_golden_evals(edir / "golden.jsonl")
 
     bm25_metrics, _ = evaluate_mode(pipeline, cases, mode=RetrievalMode.BM25)
+    dense_metrics, _ = evaluate_mode(pipeline, cases, mode=RetrievalMode.DENSE)
     hybrid_metrics, _ = evaluate_mode(pipeline, cases, mode=RetrievalMode.HYBRID_RERANK)
 
     assert hybrid_metrics.recall_at_1 > bm25_metrics.recall_at_1 + 0.15
     assert hybrid_metrics.recall_at_5 > bm25_metrics.recall_at_5 + 0.15
     assert hybrid_metrics.mrr > bm25_metrics.mrr + 0.15
+    assert hybrid_metrics.recall_at_1 > dense_metrics.recall_at_1
+    assert hybrid_metrics.mrr > dense_metrics.mrr
     assert hybrid_metrics.citation_faithfulness >= 0.95
     assert hybrid_metrics.refusal_accuracy >= 0.95
-    assert hybrid_metrics.cost_savings_pct >= 60.0
+    assert hybrid_metrics.cost_savings_pct >= 65.0
 
 
 def test_citation_faithfulness_checks_tags_and_numbers() -> None:

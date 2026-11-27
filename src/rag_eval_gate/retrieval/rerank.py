@@ -25,7 +25,10 @@ class DeterministicReranker:
 
         q_tokens = content_tokens(query)
         q_bigrams = set(bigrams(q_tokens))
-        max_rrf = max((c.rrf_score for c in candidates), default=0.0) or 1.0
+        max_rrf = max((c.rrf_score for c in candidates), default=0.0)
+        rrf_denom = max(max_rrf, 0.036)
+        max_bm25 = max((c.bm25_score for c in candidates), default=0.0)
+        bm25_denom = max(max_bm25, 16.0)
 
         if bm25_index is not None and q_tokens:
             token_weights = {tok: bm25_index.idf(tok) for tok in set(q_tokens)}
@@ -35,7 +38,8 @@ class DeterministicReranker:
 
         rescored: list[tuple[float, ScoredChunk]] = []
         for cand in candidates:
-            norm_rrf = cand.rrf_score / max_rrf if max_rrf > 0.0 else 0.0
+            norm_rrf = min(1.0, cand.rrf_score / rrf_denom) if cand.rrf_score > 0.0 else 0.0
+            norm_bm25 = min(1.0, cand.bm25_score / bm25_denom) if cand.bm25_score > 0.0 else 0.0
             dense_signal = max(0.0, cand.dense_score)
 
             doc_tokens = set(content_tokens(f"{cand.chunk.text} {' '.join(cand.chunk.tags)}"))
@@ -56,10 +60,11 @@ class DeterministicReranker:
             )
 
             rerank_score = (
-                0.42 * norm_rrf
-                + 0.30 * dense_signal
-                + 0.16 * exact_coverage
-                + 0.07 * title_overlap
+                0.24 * norm_rrf
+                + 0.38 * dense_signal
+                + 0.18 * norm_bm25
+                + 0.10 * exact_coverage
+                + 0.05 * title_overlap
                 + 0.05 * phrase_bonus
             )
             rescored.append((rerank_score, cand))
